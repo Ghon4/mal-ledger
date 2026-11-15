@@ -95,6 +95,68 @@ final class DayClose {
         bookingDay: bookingDay,
       );
       if (fee != null) booked.add(fee);
+      if (kFeeReversalEnabled) {
+        final rev = maybeReverseFee(
+          accountId: accountId,
+          day: day,
+          bookingDay: bookingDay,
+        );
+        if (rev != null) booked.add(rev);
+      }
+    }
+    return booked;
+  }
+
+  /// If [kFeeReversalEnabled] and day is no longer negative (pre-fee sense
+  /// after prior fees on earlier days, using full closing including open fee
+  /// would stay negative) — use closing *as if* we reverse: pre-fee closing
+  /// non-negative while an open fee exists → append fee reversal.
+  LedgerEntry? maybeReverseFee({
+    required String accountId,
+    required int day,
+    required int bookingDay,
+  }) {
+    if (!kFeeReversalEnabled) return null;
+    final fee = openFee(accountId, day);
+    if (fee == null) return null;
+    final before = closingBeforeNewFee(accountId, day);
+    if (before.isNegative) return null;
+    return ledger.post(
+      accountId: accountId,
+      type: EntryType.overdraftFeeReversal,
+      amount: -fee.amount, // fee.amount is negative; reversal is credit
+      bookingDay: bookingDay,
+      valueDate: day,
+      linkedEntryId: fee.id,
+      note: 'overdraft fee reversal',
+      idPrefix: 'odfeerev',
+    );
+  }
+
+  /// Full re-eval from [fromDay] through [throughDay] inclusive: fees then
+  /// optional reversals, in day order (fees affect later closings).
+  List<LedgerEntry> recomputeFeesInRange({
+    required String accountId,
+    required int fromDay,
+    required int throughDay,
+    required int bookingDay,
+  }) {
+    final booked = <LedgerEntry>[];
+    for (var day = fromDay; day <= throughDay; day++) {
+      final fee = assessOverdraftFee(
+        accountId: accountId,
+        day: day,
+        bookingDay: bookingDay,
+      );
+      if (fee != null) booked.add(fee);
+      if (kFeeReversalEnabled) {
+        final rev = maybeReverseFee(
+          accountId: accountId,
+          day: day,
+          bookingDay: bookingDay,
+        );
+        if (rev != null) booked.add(rev);
+      }
     }
     return booked;
   }
