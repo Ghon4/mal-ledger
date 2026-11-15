@@ -34,6 +34,19 @@ String formatReplayReport(ReplayResult r) {
     buf.writeln('  - $e');
   }
   buf.writeln();
+  buf.writeln('=== FINAL RESTATED (per value day) ===');
+  for (var day = 1; day <= 6; day++) {
+    buf.writeln('--- Day $day ---');
+    for (final accountId in ['ACC-001', 'ACC-002']) {
+      final row = r.restatedByDay[day]![accountId]!;
+      buf.writeln(
+        '$accountId closing=${row.closing} available=${row.available} '
+        'net_fees=${row.netFees} interest=${row.dailyInterest} '
+        'auth=${row.authSummary}',
+      );
+    }
+  }
+  buf.writeln();
   buf.writeln('=== FINAL RESTATED INTEREST ===');
   for (final accountId in ['ACC-001', 'ACC-002']) {
     final dailies = r.restatedDailyInterest[accountId]!;

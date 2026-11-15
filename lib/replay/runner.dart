@@ -31,6 +31,27 @@ final class DaySnapshot {
   final List<String> errors;
 }
 
+/// One row of the final restated per-value-day table.
+final class RestatedDayRow {
+  RestatedDayRow({
+    required this.day,
+    required this.accountId,
+    required this.closing,
+    required this.available,
+    required this.netFees,
+    required this.dailyInterest,
+    required this.authSummary,
+  });
+
+  final int day;
+  final String accountId;
+  final Money closing;
+  final Money available;
+  final Money netFees;
+  final Money dailyInterest;
+  final String authSummary;
+}
+
 final class ReplayResult {
   ReplayResult({
     required this.ledger,
@@ -42,6 +63,7 @@ final class ReplayResult {
     required this.authBDecisionAvailable,
     required this.restatedDailyInterest,
     required this.capitalised,
+    required this.restatedByDay,
   });
 
   final Ledger ledger;
@@ -62,6 +84,9 @@ final class ReplayResult {
 
   final Map<String, List<Money>> restatedDailyInterest;
   final Map<String, Money> capitalised;
+
+  /// Final restated per value day (after capitalisation on Day 6 closings).
+  final Map<int, Map<String, RestatedDayRow>> restatedByDay;
 }
 
 final class ReplayRunner {
@@ -299,7 +324,8 @@ final class ReplayRunner {
         accountId: accountId,
         capitalisationDay: kWindowEndDay,
       );
-      // Refresh Day 6 as-known after capitalisation.
+      // Refresh Day 6 closing/available after capitalisation; keep observational
+      // interest from the pre-cap as-known snapshot (not the capitalised credit).
       final closing = ledger.balance(accountId, asOfDay: kWindowEndDay);
       final avail = auths.available(ledger, accountId, asOfDay: kWindowEndDay);
       final prev = asKnown[kWindowEndDay]![accountId]!;
@@ -309,10 +335,42 @@ final class ReplayRunner {
         closing: closing,
         available: avail,
         feesBookedToday: prev.feesBookedToday,
-        observationalInterest: capitalised[accountId]!,
+        observationalInterest: prev.observationalInterest,
         authSummary: prev.authSummary,
         errors: prev.errors,
       );
+    }
+
+    final restatedByDay = <int, Map<String, RestatedDayRow>>{};
+    for (var day = kWindowStartDay; day <= kWindowEndDay; day++) {
+      restatedByDay[day] = {};
+      for (final accountId in ['ACC-001', 'ACC-002']) {
+        final currency = ledger.currencyOf(accountId);
+        final closing = ledger.balance(accountId, asOfDay: day);
+        final avail = auths.available(ledger, accountId, asOfDay: day);
+        var feeMinor = 0;
+        for (final e in ledger.entries) {
+          if (e.accountId != accountId || e.valueDate != day) continue;
+          if (e.type == EntryType.overdraftFee ||
+              e.type == EntryType.overdraftFeeReversal) {
+            feeMinor += e.amount.minorUnits;
+          }
+        }
+        final daily = restatedDaily[accountId]![day - 1];
+        final authLines = auths.all.values
+            .where((a) => a.accountId == accountId)
+            .map(auths.describe)
+            .join('; ');
+        restatedByDay[day]![accountId] = RestatedDayRow(
+          day: day,
+          accountId: accountId,
+          closing: closing,
+          available: avail,
+          netFees: Money.fromMinor(currency, feeMinor),
+          dailyInterest: daily,
+          authSummary: authLines.isEmpty ? '-' : authLines,
+        );
+      }
     }
 
     return ReplayResult(
@@ -328,6 +386,7 @@ final class ReplayRunner {
           authBDecisionAvailable ?? Money.zero(Currency.aed),
       restatedDailyInterest: restatedDaily,
       capitalised: capitalised,
+      restatedByDay: restatedByDay,
     );
   }
 }
