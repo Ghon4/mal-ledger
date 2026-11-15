@@ -108,4 +108,25 @@ final class Ledger {
     }
     return null;
   }
+
+  /// Append-only reversal: opposite signed amount, same value_date, link to original.
+  LedgerEntry reverseEntry({
+    required String originalId,
+    required int bookingDay,
+  }) {
+    final original = findById(originalId);
+    if (original == null) {
+      throw StateError('Cannot reverse missing entry $originalId');
+    }
+    return post(
+      accountId: original.accountId,
+      type: EntryType.reversal,
+      amount: -original.amount,
+      bookingDay: bookingDay,
+      valueDate: original.valueDate,
+      linkedEntryId: original.id,
+      note: 'reversal of ${original.id}',
+      idPrefix: 'rev',
+    );
+  }
 }
