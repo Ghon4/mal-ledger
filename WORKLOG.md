@@ -32,3 +32,4 @@ Real timestamps from git log (--date=iso-local). Exactly one line per commit.
 - 2026-11-15 18:15:50 +0200 -- docs: WORKLOG match all commits
 - 2026-11-15 18:16:34 +0200 -- docs: WORKLOG complete for all commits
 - 2026-11-15 18:21:50 +0200 -- docs: render architecture.pdf with proper formatting
+- 2026-11-15 18:22:29 +0200 -- fix: restated table auths only as of each value day
