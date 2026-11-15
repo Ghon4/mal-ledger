@@ -33,7 +33,7 @@ Near-empty would be a fail. Each item: ambiguity → resolution.
     New `REVERSAL` entry, opposite sign, same `value_date`, `linkedEntryId` to original.
 
 11. **Double fee same value day**  
-    At most one unrevesed fee per account/day; re-assess is a no-op if open fee exists.
+    At most one unreversed fee per account/day; re-assess is a no-op if open fee exists.
 
 12. **Production: interest already capitalised then back-valued**  
     Would append an interest-adjustment entry — never edit past capitalisation. Out of scope here because capitalisation is only at Day 6.

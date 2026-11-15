@@ -51,9 +51,10 @@ void main() {
     close.recomputeFeesInRange(
       accountId: 'ACC-001',
       fromDay: 2,
-      throughDay: 5,
+      throughDay: 5, // bookingDay 6 - 1: past closed days only
       bookingDay: 6,
     );
+    close.assessOverdraftFee(accountId: 'ACC-001', day: 6, bookingDay: 6);
 
     expect(ledger.balance('ACC-001', asOfDay: 2).toString(), '250.00');
     expect(ledger.balance('ACC-001', asOfDay: 4).toString(), '465.00');

@@ -229,10 +229,11 @@ final class ReplayRunner {
               bookingDay: ev.bookingDay,
             );
             eventLedgerIds[ev.id] = rev.id;
+            // Past closed days only (same rule as E7); current day fee at EOD.
             final booked = close.recomputeFeesInRange(
               accountId: ev.accountId,
               fromDay: ev.valueDate,
-              throughDay: ev.bookingDay,
+              throughDay: ev.bookingDay - 1,
               bookingDay: ev.bookingDay,
             );
             for (final f in booked) {

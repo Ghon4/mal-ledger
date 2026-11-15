@@ -1,3 +1,11 @@
 # https://dart.dev/tools/private-files
 # Created by `dart pub`
 .dart_tool/
+
+# Cursor / local IDE
+.cursor/
+
+# Python
+__pycache__/
+*.pyc
+_pdf_extract.txt

@@ -7,7 +7,7 @@ import 'policy.dart';
 /// Day-close fee assessment (overdraft).
 ///
 /// Closing ledger for [day] = sum of entries with value_date ≤ day.
-/// At most one unrevesed overdraft fee per account per value day.
+/// At most one unreversed overdraft fee per account per value day.
 final class DayClose {
   DayClose(this.ledger);
 
