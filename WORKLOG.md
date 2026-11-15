@@ -5,3 +5,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:43:51 +02:00 â€” chore: scaffold Dart console project with test dependency
 - 2026-11-15 17:46:50 +02:00 — feat: Money type with integer minor units per currency
 - 2026-11-15 17:47:20 +02:00 — feat: append-only ledger + entry model
+- 2026-11-15 17:48:00 +02:00 — feat: authorization holds and available balance
