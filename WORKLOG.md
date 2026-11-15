@@ -27,3 +27,4 @@ Real timestamps from git log (--date=iso-local). Exactly one line per commit.
 - 2026-11-15 18:12:05 +0200 -- refactor: immutable Authorization with lifecycle records
 - 2026-11-15 18:14:16 +0200 -- fix: architecture PDF word-wrap and ASCII glyphs
 - 2026-11-15 18:15:29 +0200 -- chore: cleanup scaffold files, E9 fee range, gitignore, typos
+- 2026-11-15 18:15:30 +0200 -- docs: WORKLOG UTF-8 one line per commit
