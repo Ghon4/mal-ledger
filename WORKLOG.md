@@ -11,3 +11,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:49:30 +02:00 — feat: back-valued entries trigger recompute
 - 2026-11-15 17:49:58 +02:00 — feat: fee-reversal policy flag + reversal entries
 - 2026-11-15 17:50:20 +02:00 — feat: ledger entry reversal (E9) with value-date recompute
+- 2026-11-15 17:50:43 +02:00 — feat: BHD instalment split
