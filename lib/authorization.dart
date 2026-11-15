@@ -9,15 +9,33 @@ enum AuthorizationStatus {
   openAtWindowEnd,
 }
 
-/// Card-style authorization hold. Holds affect available, never ledger.
+/// Append-only lifecycle fact for an authorization.
+final class AuthLifecycleRecord {
+  const AuthLifecycleRecord({
+    required this.authId,
+    required this.status,
+    required this.bookingDay,
+    this.settledAmount,
+    this.note,
+  });
+
+  final String authId;
+  final AuthorizationStatus status;
+  final int bookingDay;
+  final Money? settledAmount;
+  final String? note;
+}
+
+/// Immutable card-style authorization hold. Holds affect available, never ledger.
 final class Authorization {
-  Authorization({
+  const Authorization({
     required this.id,
     required this.accountId,
     required this.holdAmount,
     required this.bookingDay,
     required this.valueDate,
     required this.status,
+    this.settledAmount,
   });
 
   final String id;
@@ -25,17 +43,39 @@ final class Authorization {
   final Money holdAmount;
   final int bookingDay;
   final int valueDate;
-  AuthorizationStatus status;
-  Money? settledAmount;
+  final AuthorizationStatus status;
+  final Money? settledAmount;
+
+  Authorization copyWith({
+    AuthorizationStatus? status,
+    Money? settledAmount,
+  }) {
+    return Authorization(
+      id: id,
+      accountId: accountId,
+      holdAmount: holdAmount,
+      bookingDay: bookingDay,
+      valueDate: valueDate,
+      status: status ?? this.status,
+      settledAmount: settledAmount ?? this.settledAmount,
+    );
+  }
 }
 
 final class AuthorizationBook {
   final Map<String, Authorization> _byId = {};
+  final List<AuthLifecycleRecord> _lifecycle = [];
   final List<String> errors = <String>[];
 
   Map<String, Authorization> get all => Map.unmodifiable(_byId);
 
+  List<AuthLifecycleRecord> get lifecycle => List.unmodifiable(_lifecycle);
+
   Authorization? operator [](String id) => _byId[id];
+
+  void _record(AuthLifecycleRecord record) {
+    _lifecycle.add(record);
+  }
 
   Money activeHoldTotal(Ledger ledger, String accountId) {
     var holdMinor = 0;
@@ -84,6 +124,14 @@ final class AuthorizationBook {
         status: AuthorizationStatus.declined,
       );
       _byId[authId] = declined;
+      _record(
+        AuthLifecycleRecord(
+          authId: authId,
+          status: AuthorizationStatus.declined,
+          bookingDay: bookingDay,
+          note: 'declined at request',
+        ),
+      );
       return declined;
     }
     final approved = Authorization(
@@ -95,6 +143,14 @@ final class AuthorizationBook {
       status: AuthorizationStatus.active,
     );
     _byId[authId] = approved;
+    _record(
+      AuthLifecycleRecord(
+        authId: authId,
+        status: AuthorizationStatus.active,
+        bookingDay: bookingDay,
+        note: 'approved',
+      ),
+    );
     return approved;
   }
 
@@ -140,16 +196,37 @@ final class AuthorizationBook {
       note: 'settlement',
       idPrefix: 'settle',
     );
-    auth.settledAmount = settleAmount;
-    auth.status = AuthorizationStatus.settled;
-    return auth;
+    final settled = auth.copyWith(
+      status: AuthorizationStatus.settled,
+      settledAmount: settleAmount,
+    );
+    _byId[authId] = settled;
+    _record(
+      AuthLifecycleRecord(
+        authId: authId,
+        status: AuthorizationStatus.settled,
+        bookingDay: bookingDay,
+        settledAmount: settleAmount,
+        note: 'settlement',
+      ),
+    );
+    return settled;
   }
 
-  void markOpenAtWindowEnd() {
-    for (final a in _byId.values) {
-      if (a.status == AuthorizationStatus.active) {
-        a.status = AuthorizationStatus.openAtWindowEnd;
-      }
+  void markOpenAtWindowEnd({int bookingDay = 6}) {
+    for (final id in _byId.keys.toList()) {
+      final a = _byId[id]!;
+      if (a.status != AuthorizationStatus.active) continue;
+      final open = a.copyWith(status: AuthorizationStatus.openAtWindowEnd);
+      _byId[id] = open;
+      _record(
+        AuthLifecycleRecord(
+          authId: id,
+          status: AuthorizationStatus.openAtWindowEnd,
+          bookingDay: bookingDay,
+          note: 'open at window end',
+        ),
+      );
     }
   }
 
