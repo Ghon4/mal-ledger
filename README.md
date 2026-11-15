@@ -1,2 +1,41 @@
-A sample command-line application with an entrypoint in `bin/`, library code
-in `lib/`, and example unit test in `test/`.
+# mal_ledger
+
+In-memory account ledger core (Mal Staff SE take-home). Pure Dart, no web/DB/UI.
+
+## Run the replay
+
+```bash
+dart pub get
+dart run bin/replay.dart
+```
+
+Output sections:
+
+1. **AS-KNOWN** — per booking-day close for ACC-001 / ACC-002: closing ledger, available, fees booked that day, observational interest, auth summary.
+2. **AUTH / ERROR HIGHLIGHTS** — Day-2 pre-fee after E7, Auth-B decision point, Auth-Z rejection errors.
+3. **FINAL RESTATED INTEREST** — cumulative-rounded daily accruals and Day-6 capitalisation; final closings after cap.
+
+## Tests
+
+```bash
+dart analyze
+dart test
+```
+
+Expect **exactly one** failing test: `INTENTIONAL FAIL: Auth-B decision is path-dependent` (see inline comment in that file). All acceptance tests pass; rejected criteria are named `REJECTED: ...` and assert the *correct* behaviour.
+
+## Docs
+
+| File | Purpose |
+| --- | --- |
+| [NUMBERS.md](NUMBERS.md) | Constants and why not half |
+| [AMBIGUITIES.md](AMBIGUITIES.md) | Ambiguities and resolutions |
+| [REJECTED.md](REJECTED.md) | Wrong acceptance criteria + abandoned approaches |
+| [WORKLOG.md](WORKLOG.md) | Timestamped build log |
+| [docs/architecture.md](docs/architecture.md) | Part 2 architecture (also PDF) |
+
+## Layout
+
+- `lib/` — Money, Ledger, Authorization, DayClose, Interest, Instalment, Replay
+- `bin/replay.dart` — six-day scenario runner
+- `test/` — one test per acceptance criterion + intentional fail

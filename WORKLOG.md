@@ -17,3 +17,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:53:50 +02:00 — test: one test per acceptance criterion
 - 2026-11-15 17:54:29 +02:00 — test: intentional failing test (annotated)
 - 2026-11-15 17:54:52 +02:00 — test: intentional failing test (annotated)
+- 2026-11-15 17:55:15 +02:00 — docs: README
