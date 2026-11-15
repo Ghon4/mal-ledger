@@ -1,23 +1,89 @@
-"""Minimal markdown-ish text → PDF (Courier) without third-party deps."""
+"""Minimal markdown-ish text -> PDF (Courier) without third-party deps.
+
+Wraps on word boundaries and replaces Unicode with ASCII so pdftotext
+does not show "?" artifacts.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
+
+# Unicode -> ASCII replacements for Courier Type1 PDF text.
+_UNICODE_MAP = {
+    "\u00d7": "x",  # ×
+    "\u00d7": "x",
+    "×": "x",
+    "\u2014": "--",  # em dash
+    "\u2013": "--",  # en dash
+    "\u2026": "...",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u00a0": " ",
+    "\u00e4": "a",
+    "\u00ef": "i",
+    "na\u00efvely": "naively",
+    "naïvely": "naively",
+    "\u2022": "*",
+}
+
+
+def to_ascii(s: str) -> str:
+    for src, dst in _UNICODE_MAP.items():
+        s = s.replace(src, dst)
+    # Drop any remaining non-latin1 that would become "?"
+    out = []
+    for ch in s:
+        o = ord(ch)
+        if o < 128:
+            out.append(ch)
+        elif o < 256:
+            out.append(ch)
+        else:
+            out.append("?")
+    # Second pass: if we still have odd chars, force ascii
+    raw = "".join(out)
+    return raw.encode("ascii", "replace").decode("ascii").replace("?", "")
 
 
 def esc(s: str) -> str:
     return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
-def wrap(line: str, width: int = 92) -> list[str]:
+def wrap_words(line: str, width: int = 88) -> list[str]:
+    line = to_ascii(line.rstrip())
     if not line:
         return [""]
-    out: list[str] = []
-    while len(line) > width:
-        out.append(line[:width])
-        line = line[width:]
-    out.append(line)
-    return out
+    words = line.split(" ")
+    rows: list[str] = []
+    cur = ""
+    for w in words:
+        if not cur:
+            if len(w) <= width:
+                cur = w
+            else:
+                # Hard-break very long tokens
+                while len(w) > width:
+                    rows.append(w[:width])
+                    w = w[width:]
+                cur = w
+            continue
+        candidate = f"{cur} {w}"
+        if len(candidate) <= width:
+            cur = candidate
+        else:
+            rows.append(cur)
+            if len(w) <= width:
+                cur = w
+            else:
+                while len(w) > width:
+                    rows.append(w[:width])
+                    w = w[width:]
+                cur = w
+    if cur:
+        rows.append(cur)
+    return rows
 
 
 def main() -> None:
@@ -25,11 +91,10 @@ def main() -> None:
     dst = Path("docs/architecture.pdf")
     lines: list[str] = []
     for raw in src.read_text(encoding="utf-8").splitlines():
-        lines.extend(wrap(raw))
+        lines.extend(wrap_words(raw))
 
     pages = [lines[i : i + 52] for i in range(0, max(len(lines), 1), 52)]
 
-    # Object IDs: 1=Catalog, 2=Pages, 3=Font, then content/page pairs
     objs: dict[int, bytes] = {}
     objs[1] = b"<< /Type /Catalog /Pages 2 0 R >>"
     objs[3] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>"
@@ -47,7 +112,7 @@ def main() -> None:
         parts = [f"BT /F1 9 Tf 40 {y:.1f} Td 11 TL"]
         first = True
         for line in page_lines:
-            e = esc(line)
+            e = esc(to_ascii(line))
             if first:
                 parts.append(f"({e}) Tj")
                 first = False
@@ -71,7 +136,6 @@ def main() -> None:
         f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>"
     ).encode("ascii")
 
-    # Assemble PDF with xref
     out = bytearray(b"%PDF-1.4\n")
     offsets = {0: 0}
     for oid in sorted(objs):
@@ -87,8 +151,10 @@ def main() -> None:
     for oid in range(1, max_id + 1):
         out.extend(f"{offsets[oid]:010d} 00000 n \n".encode("ascii"))
     out.extend(
-        f"trailer\n<< /Size {max_id + 1} /Root 1 0 R >>\n"
-        f"startxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+        (
+            f"trailer\n<< /Size {max_id + 1} /Root 1 0 R >>\n"
+            f"startxref\n{xref_pos}\n%%EOF\n"
+        ).encode("ascii")
     )
     dst.write_bytes(out)
     print(f"Wrote {dst} ({len(out)} bytes, {len(page_ids)} pages)")

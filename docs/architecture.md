@@ -4,11 +4,11 @@ Staff take-home — architectural decisions arising from the in-memory ledger im
 
 ## Append-only at scale
 
-**What breaks first at ~100× volume.** The hot path is not raw append throughput; it is *re-evaluation*. Every back-valued posting walks closed days forward, re-deriving closings and possibly appending fees or fee reversals. At 100× accounts and 100× daily posts, a single late value-dated correction fans out into O(days × accounts) work if naïvely global, or O(days) per account if correctly scoped. CPU and lock duration on the affected account dominate before disk does.
+**What breaks first at ~100x volume.** The hot path is not raw append throughput; it is *re-evaluation*. Every back-valued posting walks closed days forward, re-deriving closings and possibly appending fees or fee reversals. At 100x accounts and 100x daily posts, a single late value-dated correction fans out into O(days x accounts) work if naively global, or O(days) per account if correctly scoped. CPU and lock duration on the affected account dominate before disk does.
 
 **Where unbounded state accumulates.** The entry log grows without bound by design. Derived projections (per-day closing cache, open-fee index, active-hold map) are rebuildable but, if materialised eagerly for every historical day, also grow linearly with time. Authorization objects that remain `OPEN_AT_WINDOW_END` without a lifecycle sweeper become a second unbounded set.
 
-**Cheapest structural deferral.** Keep the log append-only, but add (1) a per-account checkpoint of the last fully closed value day plus a compact fee-open bitset, and (2) asynchronous projection rebuild limited to `value_date…checkpoint` for the touched account only. That defers both full replays and global locks without introducing mutation of history.
+**Cheapest structural deferral.** Keep the log append-only, but add (1) a per-account checkpoint of the last fully closed value day plus a compact fee-open bitset, and (2) asynchronous projection rebuild limited to `value_date...checkpoint` for the touched account only. That defers both full replays and global locks without introducing mutation of history.
 
 ## Value-dated entries in production
 

@@ -9,48 +9,49 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 4 0 obj
-<< /Length 3468 >>
+<< /Length 3403 >>
 stream
 BT /F1 9 Tf 40 770.0 Td 11 TL
 (# Ledger architecture notes \(Part 2\)) Tj
 T* () Tj
-T* (Staff take-home ? architectural decisions arising from the in-memory ledger implementation. ) Tj
-T* (This document does not restate the scenario stream or Part 1 rule text.) Tj
+T* (Staff take-home -- architectural decisions arising from the in-memory ledger) Tj
+T* (implementation. This document does not restate the scenario stream or Part 1 rule text.) Tj
 T* () Tj
 T* (## Append-only at scale) Tj
 T* () Tj
-T* (**What breaks first at ~100× volume.** The hot path is not raw append throughput; it is *re-) Tj
-T* (evaluation*. Every back-valued posting walks closed days forward, re-deriving closings and p) Tj
-T* (ossibly appending fees or fee reversals. At 100× accounts and 100× daily posts, a single lat) Tj
-T* (e value-dated correction fans out into O\(days × accounts\) work if naïvely global, or O\(days\)) Tj
-T* ( per account if correctly scoped. CPU and lock duration on the affected account dominate bef) Tj
-T* (ore disk does.) Tj
+T* (**What breaks first at ~100x volume.** The hot path is not raw append throughput; it is) Tj
+T* (*re-evaluation*. Every back-valued posting walks closed days forward, re-deriving) Tj
+T* (closings and possibly appending fees or fee reversals. At 100x accounts and 100x daily) Tj
+T* (posts, a single late value-dated correction fans out into O\(days x accounts\) work if) Tj
+T* (naively global, or O\(days\) per account if correctly scoped. CPU and lock duration on the) Tj
+T* (affected account dominate before disk does.) Tj
 T* () Tj
-T* (**Where unbounded state accumulates.** The entry log grows without bound by design. Derived ) Tj
-T* (projections \(per-day closing cache, open-fee index, active-hold map\) are rebuildable but, if) Tj
-T* ( materialised eagerly for every historical day, also grow linearly with time. Authorization ) Tj
-T* (objects that remain `OPEN_AT_WINDOW_END` without a lifecycle sweeper become a second unbound) Tj
-T* (ed set.) Tj
+T* (**Where unbounded state accumulates.** The entry log grows without bound by design.) Tj
+T* (Derived projections \(per-day closing cache, open-fee index, active-hold map\) are) Tj
+T* (rebuildable but, if materialised eagerly for every historical day, also grow linearly) Tj
+T* (with time. Authorization objects that remain `OPEN_AT_WINDOW_END` without a lifecycle) Tj
+T* (sweeper become a second unbounded set.) Tj
 T* () Tj
-T* (**Cheapest structural deferral.** Keep the log append-only, but add \(1\) a per-account checkp) Tj
-T* (oint of the last fully closed value day plus a compact fee-open bitset, and \(2\) asynchronous) Tj
-T* ( projection rebuild limited to `value_date?checkpoint` for the touched account only. That de) Tj
-T* (fers both full replays and global locks without introducing mutation of history.) Tj
+T* (**Cheapest structural deferral.** Keep the log append-only, but add \(1\) a per-account) Tj
+T* (checkpoint of the last fully closed value day plus a compact fee-open bitset, and \(2\)) Tj
+T* (asynchronous projection rebuild limited to `value_date...checkpoint` for the touched) Tj
+T* (account only. That defers both full replays and global locks without introducing) Tj
+T* (mutation of history.) Tj
 T* () Tj
 T* (## Value-dated entries in production) Tj
 T* () Tj
-T* (**Operational / regulatory surface \(UAE-licensed bank\).** Value dating changes the economic ) Tj
-T* (day of a posting: interest, fees, statements, and customer communications can all disagree w) Tj
-T* (ith the booking calendar. Under CBUAE expectations, back-valued corrections that create or r) Tj
-T* (emove fees/interest are consumer-affecting events. They must be attributable, explainable on) Tj
-T* ( statements, and reconcilable for GL and external audit. Silent edits are unacceptable; comp) Tj
-T* (ensating entries are the control language.) Tj
+T* (**Operational / regulatory surface \(UAE-licensed bank\).** Value dating changes the) Tj
+T* (economic day of a posting: interest, fees, statements, and customer communications can) Tj
+T* (all disagree with the booking calendar. Under CBUAE expectations, back-valued) Tj
+T* (corrections that create or remove fees/interest are consumer-affecting events. They must) Tj
+T* (be attributable, explainable on statements, and reconcilable for GL and external audit.) Tj
+T* (Silent edits are unacceptable; compensating entries are the control language.) Tj
 T* () Tj
-T* (**One control before go-live.** Mandate a *value-date adjustment ticket*: every back-valued ) Tj
-T* (post beyond a small same-day window requires dual control \(maker/checker\), an immutable reas) Tj
-T* (on code, and an automatic customer notification when fees or interest change by more than a ) Tj
-T* (configured threshold. The ledger already appends compensating rows; the control ensures huma) Tj
-T* (ns authorise the economic rewrite.) Tj
+T* (**One control before go-live.** Mandate a *value-date adjustment ticket*: every) Tj
+T* (back-valued post beyond a small same-day window requires dual control \(maker/checker\),) Tj
+T* (an immutable reason code, and an automatic customer notification when fees or interest) Tj
+T* (change by more than a configured threshold. The ledger already appends compensating) Tj
+T* (rows; the control ensures humans authorise the economic rewrite.) Tj
 T* () Tj
 T* (## Authorization lifecycle) Tj
 T* () Tj
@@ -58,12 +59,11 @@ T* (Ways an authorization can end **other than** a matching settlement:) Tj
 T* () Tj
 T* (| End state | Real-world scenario | Mandated system behaviour |) Tj
 T* (| --- | --- | --- |) Tj
-T* (| **Expiry / release** | Merchant never captures; hold TTL elapses | Auto-release hold; stat) Tj
-T* (us `EXPIRED`; no ledger debit; notify available-balance listeners |) Tj
-T* (| **Merchant reverse / void** | Auth cancelled before capture | Release hold; status `VOIDED) Tj
-T* (`; audit link to scheme message |) Tj
-T* (| **Decline at request** | Insufficient available at auth time | Status `DECLINED`; no hold;) Tj
-T* ( decision is final for that auth id |) Tj
+T* (| **Expiry / release** | Merchant never captures; hold TTL elapses | Auto-release hold;) Tj
+T* (status `EXPIRED`; no ledger debit; notify available-balance listeners |) Tj
+T* (| **Merchant reverse / void** | Auth cancelled before capture | Release hold; status) Tj
+T* (`VOIDED`; audit link to scheme message |) Tj
+T* (| **Decline at request** | Insufficient available at auth time | Status `DECLINED`; no) Tj
 ET
 endstream
 endobj
@@ -71,21 +71,23 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 6 0 obj
-<< /Length 2071 >>
+<< /Length 2138 >>
 stream
 BT /F1 9 Tf 40 770.0 Td 11 TL
-(| **Force post / advice** | Offline acceptance without prior auth | Separate advice posting ) Tj
-T* (path; do not invent a fake auth; reconcile as exception |) Tj
-T* (| **Partial reverse of hold** | Incremental release before capture | Reduce hold amount via ) Tj
-T* (new auth-lifecycle event \(append-only\); never edit the original hold row |) Tj
-T* (| **Open at window / ops sweep** | Still active at cut-off | Mark `OPEN_AT_WINDOW_END`; ops ) Tj
-T* (playbook to expire, chase merchant, or convert to manual review ? not a silent settle |) Tj
-T* (| **Dispute / compensation after bad decline** | Customer declined due to later-corrected po) Tj
-T* (sting | Do **not** recompute the historical decline into an approval; open dispute case and ) Tj
-T* (optional goodwill credit |) Tj
+(hold; decision is final for that auth id |) Tj
+T* (| **Force post / advice** | Offline acceptance without prior auth | Separate advice) Tj
+T* (posting path; do not invent a fake auth; reconcile as exception |) Tj
+T* (| **Partial reverse of hold** | Incremental release before capture | Reduce hold amount) Tj
+T* (via new auth-lifecycle event \(append-only\); never edit the original hold row |) Tj
+T* (| **Open at window / ops sweep** | Still active at cut-off | Mark `OPEN_AT_WINDOW_END`;) Tj
+T* (ops playbook to expire, chase merchant, or convert to manual review -- not a silent) Tj
+T* (settle |) Tj
+T* (| **Dispute / compensation after bad decline** | Customer declined due to) Tj
+T* (later-corrected posting | Do **not** recompute the historical decline into an approval;) Tj
+T* (open dispute case and optional goodwill credit |) Tj
 T* () Tj
-T* (Path dependence matters: real-time declines are facts. Restating the ledger for fees and int) Tj
-T* (erest must not rewrite authorization history.) Tj
+T* (Path dependence matters: real-time declines are facts. Restating the ledger for fees and) Tj
+T* (interest must not rewrite authorization history.) Tj
 T* () Tj
 T* (## What you cut and why) Tj
 T* () Tj
@@ -95,15 +97,17 @@ T* (| In-memory only, no persistence | Durability, multi-node identity, crash re
 T* (| Single-threaded replay | Concurrent postings, idempotency keys, fencing |) Tj
 T* (| One fee constant \(AED\) | Multi-currency fee schedules, FX, waiver products |) Tj
 T* (| No scheme messaging \(ISO 8583/20022\) | Auth matching, late presentment, chargebacks |) Tj
-T* (| Interest capitalised once at window end | Periodic capitalisation, already-posted adjustme) Tj
-T* (nt entries |) Tj
-T* (| No statement / notification layer | Customer communication when back-value changes fees |) Tj
-T* (| No GL / double-entry chart of accounts | Bank-wide accounting, suspense, P&L fee income |) Tj
-T* (| Flag-gated fee reversal policy | Full product matrix for fee waiver vs automatic reversal ) Tj
-T* (|) Tj
+T* (| Interest capitalised once at window end | Periodic capitalisation, already-posted) Tj
+T* (adjustment entries |) Tj
+T* (| No statement / notification layer | Customer communication when back-value changes) Tj
+T* (fees |) Tj
+T* (| No GL / double-entry chart of accounts | Bank-wide accounting, suspense, P&L fee) Tj
+T* (income |) Tj
+T* (| Flag-gated fee reversal policy | Full product matrix for fee waiver vs automatic) Tj
+T* (reversal |) Tj
 T* () Tj
-T* (These cuts keep the core auditable and defensible. Each deferred risk maps to a concrete nex) Tj
-T* (t increment once the append-only model is proven.) Tj
+T* (These cuts keep the core auditable and defensible. Each deferred risk maps to a concrete) Tj
+T* (next increment once the append-only model is proven.) Tj
 ET
 endstream
 endobj
@@ -117,11 +121,11 @@ xref
 0000000058 00000 n 
 0000000121 00000 n 
 0000000189 00000 n 
-0000003709 00000 n 
-0000003835 00000 n 
-0000005958 00000 n 
+0000003644 00000 n 
+0000003770 00000 n 
+0000005960 00000 n 
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-6084
+6086
 %%EOF

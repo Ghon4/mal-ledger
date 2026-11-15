@@ -24,3 +24,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:57:40 +02:00 — docs: architecture.md
 - 2026-11-15 17:58:54 +02:00 — docs: architecture.pdf
 - 2026-11-15 18:11:31 +0200 â€” fix: replay Day6 observational interest + restated table
+- 2026-11-15 18:12:05 +0200 â€” refactor: immutable Authorization with lifecycle records
