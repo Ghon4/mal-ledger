@@ -77,4 +77,25 @@ final class DayClose {
       idPrefix: 'odfee',
     );
   }
+
+  /// After a back-valued posting with [valueDate], re-evaluate fees for every
+  /// already-closed day from [valueDate] through [bookingDay] - 1.
+  /// The current booking day's fee is assessed separately at end-of-day.
+  List<LedgerEntry> recomputePastDayFees({
+    required String accountId,
+    required int valueDate,
+    required int bookingDay,
+  }) {
+    final booked = <LedgerEntry>[];
+    final lastClosed = bookingDay - 1;
+    for (var day = valueDate; day <= lastClosed; day++) {
+      final fee = assessOverdraftFee(
+        accountId: accountId,
+        day: day,
+        bookingDay: bookingDay,
+      );
+      if (fee != null) booked.add(fee);
+    }
+    return booked;
+  }
 }
