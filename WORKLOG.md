@@ -6,3 +6,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:46:50 +02:00 — feat: Money type with integer minor units per currency
 - 2026-11-15 17:47:20 +02:00 — feat: append-only ledger + entry model
 - 2026-11-15 17:48:00 +02:00 — feat: authorization holds and available balance
+- 2026-11-15 17:48:26 +02:00 — feat: settlement incl. partial + unknown-auth rejection

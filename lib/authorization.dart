@@ -1,4 +1,4 @@
-import 'currency.dart';
+import 'entry.dart';
 import 'ledger.dart';
 import 'money.dart';
 
@@ -98,11 +98,14 @@ final class AuthorizationBook {
     return approved;
   }
 
-  /// Partial settlement: debit [settleAmount], release remaining hold.
-  /// Returns null and logs error if auth id unknown (no ledger side-effect here).
-  Authorization? beginSettlement({
+  /// Partial settlement: debit [settleAmount] on the ledger, release remaining hold.
+  /// Unknown auth id: reject, log error, no ledger entry.
+  Authorization? settle({
+    required Ledger ledger,
     required String authId,
     required Money settleAmount,
+    required int bookingDay,
+    required int valueDate,
   }) {
     final auth = _byId[authId];
     if (auth == null) {
@@ -127,6 +130,16 @@ final class AuthorizationBook {
     if (settleAmount.minorUnits > auth.holdAmount.minorUnits) {
       throw ArgumentError('Settlement exceeds hold');
     }
+    ledger.post(
+      accountId: auth.accountId,
+      type: EntryType.debit,
+      amount: -settleAmount,
+      bookingDay: bookingDay,
+      valueDate: valueDate,
+      authId: authId,
+      note: 'settlement',
+      idPrefix: 'settle',
+    );
     auth.settledAmount = settleAmount;
     auth.status = AuthorizationStatus.settled;
     return auth;
