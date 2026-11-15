@@ -20,3 +20,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:55:15 +02:00 — docs: README
 - 2026-11-15 17:55:45 +02:00 — docs: NUMBERS.md
 - 2026-11-15 17:56:14 +02:00 — docs: AMBIGUITIES.md
+- 2026-11-15 17:56:45 +02:00 — docs: REJECTED.md
