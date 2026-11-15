@@ -1,5 +1,6 @@
-import 'package:mal_ledger/mal_ledger.dart' as mal_ledger;
+import 'package:mal_ledger/mal_ledger.dart';
 
 void main(List<String> arguments) {
-  print('Hello world: ${mal_ledger.calculate()}!');
+  final sample = Money.parse(Currency.aed, '0.00');
+  print('mal_ledger ready; sample=${sample.toString()} ${Currency.aed.code}');
 }
