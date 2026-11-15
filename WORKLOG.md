@@ -29,3 +29,5 @@ Real timestamps from git log (--date=iso-local). Exactly one line per commit.
 - 2026-11-15 18:15:29 +0200 -- chore: cleanup scaffold files, E9 fee range, gitignore, typos
 - 2026-11-15 18:15:30 +0200 -- docs: WORKLOG UTF-8 one line per commit
 - 2026-11-15 18:15:31 +0200 -- docs: WORKLOG include sync commit
+- 2026-11-15 18:15:50 +0200 -- docs: WORKLOG match all commits
+- 2026-11-15 18:16:34 +0200 -- docs: WORKLOG complete for all commits
