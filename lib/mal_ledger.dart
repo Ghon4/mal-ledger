@@ -3,6 +3,7 @@ export 'currency.dart';
 export 'day_close.dart';
 export 'entry.dart';
 export 'instalment.dart';
+export 'interest.dart';
 export 'ledger.dart';
 export 'money.dart';
 export 'policy.dart';
