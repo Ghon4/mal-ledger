@@ -42,7 +42,7 @@ String formatReplayReport(ReplayResult r) {
       buf.writeln(
         '$accountId closing=${row.closing} available=${row.available} '
         'net_fees=${row.netFees} interest=${row.dailyInterest} '
-        'auth=${row.authSummary}',
+        'auth_as_of_day=${row.authSummary}',
       );
     }
   }

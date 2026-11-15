@@ -31,3 +31,4 @@ Real timestamps from git log (--date=iso-local). Exactly one line per commit.
 - 2026-11-15 18:15:31 +0200 -- docs: WORKLOG include sync commit
 - 2026-11-15 18:15:50 +0200 -- docs: WORKLOG match all commits
 - 2026-11-15 18:16:34 +0200 -- docs: WORKLOG complete for all commits
+- 2026-11-15 18:21:50 +0200 -- docs: render architecture.pdf with proper formatting
