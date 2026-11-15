@@ -13,3 +13,4 @@ Real timestamps appended with each commit.
 - 2026-11-15 17:50:20 +02:00 — feat: ledger entry reversal (E9) with value-date recompute
 - 2026-11-15 17:50:43 +02:00 — feat: BHD instalment split
 - 2026-11-15 17:51:23 +02:00 — feat: daily interest + cumulative rounding capitalisation
+- 2026-11-15 17:53:11 +02:00 — feat: replay runner output (as-known vs restated)
