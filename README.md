@@ -1,5 +1,6 @@
 # mal_ledger
 
+![tests](https://github.com/Ghon4/mal-ledger/actions/workflows/tests.yml/badge.svg)
 In-memory account ledger core (Mal Staff SE take-home). Pure Dart, no web/DB/UI.
 
 ## Run the replay
