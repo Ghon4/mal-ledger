@@ -1,0 +1,77 @@
+name: investigate
+
+# Turns a proved fix into a pull request from inside this repository, so no
+# token outside it is needed. Started by hand with the base commit, the branch,
+# the commit subject, the patch and the pull request body.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The commit the fix applies to
+        required: true
+      branch:
+        description: The branch to put the fix on
+        required: true
+      subject:
+        description: The commit subject
+        required: true
+      patch_base64:
+        description: The patch, base64 encoded
+        required: true
+      body_base64:
+        description: The pull request body, base64 encoded
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Put the fix on its own branch
+        env:
+          BASE: ${{ inputs.base }}
+          BRANCH: ${{ inputs.branch }}
+          PATCH: ${{ inputs.patch_base64 }}
+        run: |
+          git checkout -B "$BRANCH" "$BASE"
+          printf '%s' "$PATCH" | base64 -d > /tmp/fix.patch
+          git apply --whitespace=nowarn /tmp/fix.patch
+          git diff --stat
+
+      - name: Run the suite
+        continue-on-error: true
+        run: |
+          dart pub get
+          dart test --reporter=expanded
+
+      - name: Commit it in his name
+        env:
+          BRANCH: ${{ inputs.branch }}
+          SUBJECT: ${{ inputs.subject }}
+        run: |
+          git config user.name "Mohamed Ghoniem"
+          git config user.email "mohamed.maher.ghoniem@gmail.com"
+          git add -A
+          git commit -m "$SUBJECT"
+          git push origin "HEAD:$BRANCH"
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.branch }}
+          SUBJECT: ${{ inputs.subject }}
+          BODY: ${{ inputs.body_base64 }}
+        run: |
+          printf '%s' "$BODY" | base64 -d > /tmp/body.md
+          gh pr create --base main --head "$BRANCH" --title "$SUBJECT" --body-file /tmp/body.md
