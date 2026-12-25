@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Ghon4/repo-investigator
-          ref: 82d9a901f30705dfacbed2258c31eec4ab9a1073
+          ref: a7bca9a2f575c6332c93b71f9f31c29879d7ca7c
           path: tool
 
       - uses: astral-sh/setup-uv@v5
