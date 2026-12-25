@@ -55,7 +55,9 @@ jobs:
           sdk: stable
 
       - name: Install the investigator
-        run: uv pip install --system ./tool
+        run: |
+          uv venv .toolvenv
+          uv pip install --python .toolvenv/bin/python ./tool
 
       - name: Read the repository, prove the defect, open the pull request
         env:
@@ -69,7 +71,7 @@ jobs:
           PATCH: ${{ inputs.patch }}
         run: |
           set -o pipefail
-          investigate Ghon4/mal-ledger --runs runs --sha "$SHA" \
+          .toolvenv/bin/investigate Ghon4/mal-ledger --runs runs --sha "$SHA" \
             --stages s0,s3,s4,s5,s6,s7,s8 --run-baseline --publish --case-dir case \
             --candidate-file "tool/tests/fixtures/$CANDIDATE" \
             --script-file "tool/tests/fixtures/$SCRIPT" \
