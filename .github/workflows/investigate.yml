@@ -72,6 +72,7 @@ jobs:
         run: |
           set -o pipefail
           .toolvenv/bin/investigate Ghon4/mal-ledger --runs runs --sha "$SHA" \
+            --allowlist tool/allowlist.txt \
             --stages s0,s3,s4,s5,s6,s7,s8 --run-baseline --publish --case-dir case \
             --candidate-file "tool/tests/fixtures/$CANDIDATE" \
             --script-file "tool/tests/fixtures/$SCRIPT" \
@@ -81,4 +82,12 @@ jobs:
             --patch-file "tool/tests/fixtures/$PATCH" --execute --json | tee /tmp/run.json
       - name: Say what happened
         if: always()
-        run: python3 -c "import json;d=json.load(open('/tmp/run.json'));print(json.dumps(d.get('stages',{}).get('s7',{}), indent=2))"
+        run: |
+          python3 - <<'PY'
+          import json, os
+          if not os.path.exists('/tmp/run.json') or os.path.getsize('/tmp/run.json') == 0:
+              print('the run produced no json')
+          else:
+              d = json.load(open('/tmp/run.json'))
+              print(json.dumps(d.get('stages', {}).get('s7', {}), indent=2))
+          PY
